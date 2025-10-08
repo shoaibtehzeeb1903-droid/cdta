@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Code the Maze Adventure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/main.css" />
+  <link rel="stylesheet" href="styles/maze.css" />
+  <link rel="stylesheet" href="styles/blocks.css" />
+  <link rel="stylesheet" href="styles/animations.css" />
+  <link rel="stylesheet" href="styles/themes.css" />
+</head>
+<body>
+  <div id="app" class="app-root"></div>
+  <div id="modal-root" class="modal-root" aria-hidden="true"></div>
+
+  <script>
+    // Simple client-side router placeholder
+    window.AppState = {
+      mode: 'menu', // 'menu' | 'login' | 'characters' | 'levels' | 'game'
+      progress: null, // Will be loaded from GameState
+      currentLevel: null,
+      init() {
+        // Load progress from localStorage
+        if (window.GameState) {
+          this.progress = window.GameState.load();
+        } else {
+          this.progress = { maxLevelUnlocked: 1, selectedCharacter: null, completedLevels: [] };
+        }
+      },
+      setMode(next) {
+        this.mode = next;
+        this.render();
+      },
+      render() {
+        const root = document.getElementById('app');
+        root.innerHTML = '';
+        if (this.mode === 'menu') {
+          window.UI.renderMenu(root, {
+            onStartAdventure: () => this.setMode('login'),
+            onPlayGuest: () => this.setMode('characters'),
+            onAchievements: () => this.setMode('achievements'),
+            onHowToPlay: () => window.UI.showHowToPlay(),
+          });
+        } else if (this.mode === 'login') {
+          window.UI.renderLogin(root, {
+            onBegin: (data) => {
+              console.log('Login data:', data);
+              this.setMode('characters');
+            },
+            onGuest: () => this.setMode('characters'),
+            onBack: () => this.setMode('menu'),
+          });
+        } else if (this.mode === 'characters') {
+          window.UI.renderCharacters(root, {
+            progress: this.progress,
+            onSelect: (charId) => {
+              // Just update the selected character, keep all progress
+              this.progress.selectedCharacter = charId;
+              window.GameState.save(this.progress);
+              this.setMode('levels');
+            },
+            onBack: () => this.setMode('menu')
+          });
+        } else if (this.mode === 'levels') {
+          window.UI.renderLevelSelect(root, {
+            progress: this.progress,
+            onPickLevel: (levelId) => {
+              this.currentLevel = levelId;
+              this.setMode('game');
+            },
+            onBack: () => this.setMode('characters')
+          });
+        } else if (this.mode === 'achievements') {
+          window.UI.renderAchievements(root, {
+            onBack: () => this.setMode('menu')
+          });
+        } else if (this.mode === 'game') {
+          window.UI.renderGame(root, {
+            levelId: this.currentLevel,
+            onComplete: (levelId) => {
+              // Reload progress from GameState
+              this.progress = window.GameState.load();
+              this.setMode('levels');
+            },
+            onBack: () => this.setMode('levels')
+          });
+        }
+      }
+    };
+    window.addEventListener('DOMContentLoaded', () => {
+      AppState.init();
+      AppState.render();
+    });
+  </script>
+  <script src="scripts/gameState.js"></script>
+  <script src="scripts/soundManager.js"></script>
+  <script src="scripts/ui/menu.js"></script>
+  <script src="scripts/ui/characters.js"></script>
+  <script src="scripts/ui/achievements.js"></script>
+  <script src="https://unpkg.com/blockly/blockly_compressed.js"></script>
+  <script src="https://unpkg.com/blockly/blocks_compressed.js"></script>
+  <script src="https://unpkg.com/blockly/javascript_compressed.js"></script>
+  <script src="https://unpkg.com/blockly/msg/en.js"></script>
+  <script src="scripts/blocks.js"></script>
+  <script src="scripts/logic.js"></script>
+  <script src="scripts/ui/levelSelect.js"></script>
+  <script src="scripts/ui/gameplay.js"></script>
+</body>
+</html>
